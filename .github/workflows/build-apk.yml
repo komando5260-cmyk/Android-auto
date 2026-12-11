@@ -1,0 +1,72 @@
+name: MotoCarPlay APK Olustur
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: ZIP dosyasini ac
+        run: |
+          for z in *.zip; do
+            if [ -f "$z" ]; then
+              unzip -o "$z"
+            fi
+          done
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Flutter kur
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Android proje dosyalarini olustur ve izinleri ekle
+        run: |
+          cp -r lib /tmp/backup_lib
+          cp pubspec.yaml /tmp/backup_pubspec.yaml
+          flutter create --platforms=android --project-name moto_carplay --org com.kisisel.motocarplay .
+          rm -rf lib
+          cp -r /tmp/backup_lib lib
+          cp /tmp/backup_pubspec.yaml pubspec.yaml
+          python3 - << 'EOF'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              text = f.read()
+          perms = (
+              '    <uses-permission android:name="android.permission.INTERNET"/>\n'
+              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n'
+              '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n'
+              '    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n'
+          )
+          if "ACCESS_FINE_LOCATION" not in text:
+              text = text.replace("<application", perms + "    <application", 1)
+          text = text.replace('android:label="moto_carplay"', 'android:label="MotoCarPlay"')
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(text)
+          EOF
+
+      - name: Bagimliliklari yukle
+        run: flutter pub get
+
+      - name: APK derle (Release)
+        run: flutter build apk --release --no-tree-shake-icons
+
+      - name: APK dosyasini yayinla
+        uses: actions/upload-artifact@v4
+        with:
+          name: MotoCarPlay-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 90
