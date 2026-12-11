@@ -29,7 +29,6 @@ jobs:
       - name: Flutter kur
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.4'
           channel: 'stable'
           cache: true
 
@@ -42,8 +41,10 @@ jobs:
           cp -r /tmp/backup_lib lib
           cp /tmp/backup_pubspec.yaml pubspec.yaml
           python3 - << 'EOF'
-          path = "android/app/src/main/AndroidManifest.xml"
-          with open(path, "r", encoding="utf-8") as f:
+          import os, re
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
               text = f.read()
           perms = (
               '    <uses-permission android:name="android.permission.INTERNET"/>\n'
@@ -54,8 +55,20 @@ jobs:
           if "ACCESS_FINE_LOCATION" not in text:
               text = text.replace("<application", perms + "    <application", 1)
           text = text.replace('android:label="moto_carplay"', 'android:label="MotoCarPlay"')
-          with open(path, "w", encoding="utf-8") as f:
+          with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(text)
+
+          for s_path in ["android/settings.gradle", "android/settings.gradle.kts"]:
+              if os.path.exists(s_path):
+                  with open(s_path, "r", encoding="utf-8") as f:
+                      st = f.read()
+                  st = re.sub(
+                      r'(org\.jetbrains\.kotlin\.android["\']?\s*(?:\)\s*)?version\s*["\'])1\.[0-9]+\.[0-9]+(["\'])',
+                      r'\g<1>2.2.0\g<2>',
+                      st,
+                  )
+                  with open(s_path, "w", encoding="utf-8") as f:
+                      f.write(st)
           EOF
 
       - name: Bagimliliklari yukle
