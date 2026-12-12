@@ -83,67 +83,67 @@ jobs:
           kt_path = "android/app/src/main/kotlin/com/kisisel/motocarplay/MainActivity.kt"
           os.makedirs(os.path.dirname(kt_path), exist_ok=True)
           with open(kt_path, "w", encoding="utf-8") as f:
-              f.write('''package com.kisisel.motocarplay
+              f.write('''
+            package com.kisisel.motocarplay
+            import android.content.Context
+            import android.content.Intent
+            import android.media.AudioManager
+            import android.net.Uri
+            import android.view.KeyEvent
+            import io.flutter.embedding.android.FlutterActivity
+            import io.flutter.embedding.engine.FlutterEngine
+            import io.flutter.plugin.common.MethodChannel
 
-import android.content.Context
-import android.content.Intent
-import android.media.AudioManager
-import android.net.Uri
-import android.view.KeyEvent
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodChannel
+            class MainActivity : FlutterActivity() {
+                private val CHANNEL = "com.kisisel.motocarplay/system"
 
-class MainActivity : FlutterActivity() {
-    private val CHANNEL = "com.kisisel.motocarplay/system"
-
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "launchApp" -> {
-                    val pkg = call.argument<String>("package")
-                    val fallbackUrl = call.argument<String>("fallbackUrl")
-                    var launched = false
-                    if (pkg != null) {
-                        val intent = packageManager.getLaunchIntentForPackage(pkg)
-                        if (intent != null) {
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(intent)
-                            launched = true
+                override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                    super.configureFlutterEngine(flutterEngine)
+                    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+                        when (call.method) {
+                            "launchApp" -> {
+                                val pkg = call.argument<String>("package")
+                                val fallbackUrl = call.argument<String>("fallbackUrl")
+                                var launched = false
+                                if (pkg != null) {
+                                    val intent = packageManager.getLaunchIntentForPackage(pkg)
+                                    if (intent != null) {
+                                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        startActivity(intent)
+                                        launched = true
+                                    }
+                                }
+                                if (!launched && fallbackUrl != null) {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl))
+                                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    startActivity(intent)
+                                    launched = true
+                                }
+                                result.success(launched)
+                            }
+                            "mediaKey" -> {
+                                val key = call.argument<String>("key")
+                                val keyCode = when (key) {
+                                    "play_pause" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                                    "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+                                    "previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                                    else -> null
+                                }
+                                if (keyCode != null) {
+                                    val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                    am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                                    am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+                                    result.success(true)
+                                } else {
+                                    result.success(false)
+                                }
+                            }
+                            else -> result.notImplemented()
                         }
                     }
-                    if (!launched && fallbackUrl != null) {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl))
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(intent)
-                        launched = true
-                    }
-                    result.success(launched)
                 }
-                "mediaKey" -> {
-                    val key = call.argument<String>("key")
-                    val keyCode = when (key) {
-                        "play_pause" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
-                        "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
-                        "previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
-                        else -> null
-                    }
-                    if (keyCode != null) {
-                        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-                        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
-                        result.success(true)
-                    } else {
-                        result.success(false)
-                    }
-                }
-                else -> result.notImplemented()
             }
-        }
-    }
-}
-''')
+          '''.lstrip())
           EOF
           flutter pub get
           flutter build apk --release --no-tree-shake-icons
@@ -187,31 +187,31 @@ class MainActivity : FlutterActivity() {
           kt_path = "android/app/src/main/kotlin/com/kisisel/motocarplayphone/MainActivity.kt"
           os.makedirs(os.path.dirname(kt_path), exist_ok=True)
           with open(kt_path, "w", encoding="utf-8") as f:
-              f.write('''package com.kisisel.motocarplayphone
+              f.write('''
+            package com.kisisel.motocarplayphone
+            import android.content.Context
+            import android.os.BatteryManager
+            import io.flutter.embedding.android.FlutterActivity
+            import io.flutter.embedding.engine.FlutterEngine
+            import io.flutter.plugin.common.MethodChannel
 
-import android.content.Context
-import android.os.BatteryManager
-import io.flutter.embedding.android.FlutterActivity
-import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodChannel
+            class MainActivity : FlutterActivity() {
+                private val CHANNEL = "com.kisisel.motocarplayphone/battery"
 
-class MainActivity : FlutterActivity() {
-    private val CHANNEL = "com.kisisel.motocarplayphone/battery"
-
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
-            if (call.method == "getBatteryLevel") {
-                val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-                val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                result.success(level)
-            } else {
-                result.notImplemented()
+                override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                    super.configureFlutterEngine(flutterEngine)
+                    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+                        if (call.method == "getBatteryLevel") {
+                            val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+                            val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                            result.success(level)
+                        } else {
+                            result.notImplemented()
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-''')
+          '''.lstrip())
           EOF
           flutter pub get
           flutter build apk --release --no-tree-shake-icons
